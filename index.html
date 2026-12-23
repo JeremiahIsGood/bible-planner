@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chapter by Chapter: Bible Reading Planner</title>
-<meta name="claude:search" content="A Bible reading planner and journal. You choose a pace, scope and rest days, and it schedules every chapter across your calendar, shows today’s reading, tracks progress on a bookshelf of 66 spines, and keeps a searchable note for each chapter. Contains no Bible text. Available in English and Simplified Chinese, with light and dark themes. Also called a reading plan tracker or scripture journal.">
+<meta name="claude:search" content="A Bible reading planner and journal. You choose a pace, scope and rest days, and it schedules every chapter across your calendar, shows today’s reading, tracks progress on a bookshelf of 66 spines, and keeps a searchable note for each chapter. Contains no Bible text. Available in English, Spanish, Simplified Chinese and Japanese, with light and dark themes and optional cloud sign-in. Also called a reading plan tracker or scripture journal.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Literata:wght@400;500&display=swap">
 <style>
@@ -38,8 +38,8 @@ button{font:inherit;color:inherit}
 .ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
 label{display:block;margin:12px 0 4px;font-weight:500}
 label.inl,label.pill{display:inline-flex;align-items:center;gap:8px;margin:6px 14px 6px 0}
-input[type=date],input[type=number],input[type=search],select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
-select,input[type=search]{width:100%}
+input[type=date],input[type=number],input[type=search],input[type=email],input[type=password],select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+select,input[type=search],input[type=email],input[type=password]{width:100%}
 input[type=number]{width:80px}
 fieldset{border:0;padding:0;margin:14px 0 0}
 legend{font-weight:500;padding:0}
@@ -99,6 +99,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 #wl[hidden]{display:none}
 #wll{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #wll button{padding:16px 8px;font-size:18px;cursor:pointer}
+#sp{position:fixed;inset:0;background:rgba(10,15,22,.55);display:flex;align-items:flex-end;justify-content:center;z-index:35}
+#sp[hidden]{display:none}
+.sheet{overflow:auto}
+.sheet label{margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -129,6 +133,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 <div id="wll"></div>
 </div>
 </div>
+<div id="sp" hidden>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="spt">
+<div class="gi" id="spi"></div><h2 id="spt"></h2><p id="spp" style="margin:0"></p>
+<div id="spf"></div>
+<p class="msg" id="spm" role="status" style="margin:0"></p>
+<div class="pair"><button class="btn" data-sa="signup"></button><button class="ghost" data-sa="signin"></button><button class="ghost" data-sa="later"></button></div>
+</div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Fill these from Supabase → Project Settings → API. Keep the anon/publishable
@@ -142,7 +154,7 @@ const OT="Genesis 50|Exodus 40|Leviticus 27|Numbers 36|Deuteronomy 34|Joshua 24|
 const NT="Matthew 28|Mark 16|Luke 24|John 21|Acts 28|Romans 16|1 Corinthians 16|2 Corinthians 13|Galatians 6|Ephesians 6|Philippians 4|Colossians 4|1 Thessalonians 5|2 Thessalonians 3|1 Timothy 6|2 Timothy 4|Titus 3|Philemon 1|Hebrews 13|James 5|1 Peter 5|2 Peter 3|1 John 5|2 John 1|3 John 1|Jude 1|Revelation 22";
 const ZH="创世记|出埃及记|利未记|民数记|申命记|约书亚记|士师记|路得记|撒母耳记上|撒母耳记下|列王纪上|列王纪下|历代志上|历代志下|以斯拉记|尼希米记|以斯帖记|约伯记|诗篇|箴言|传道书|雅歌|以赛亚书|耶利米书|耶利米哀歌|以西结书|但以理书|何西阿书|约珥书|阿摩司书|俄巴底亚书|约拿书|弥迦书|那鸿书|哈巴谷书|西番雅书|哈该书|撒迦利亚书|玛拉基书|马太福音|马可福音|路加福音|约翰福音|使徒行传|罗马书|哥林多前书|哥林多后书|加拉太书|以弗所书|腓立比书|歌罗西书|帖撒罗尼迦前书|帖撒罗尼迦后书|提摩太前书|提摩太后书|提多书|腓利门书|希伯来书|雅各书|彼得前书|彼得后书|约翰一书|约翰二书|约翰三书|犹大书|启示录".split('|');
 const ES="Génesis|Éxodo|Levítico|Números|Deuteronomio|Josué|Jueces|Rut|1 Samuel|2 Samuel|1 Reyes|2 Reyes|1 Crónicas|2 Crónicas|Esdras|Nehemías|Ester|Job|Salmos|Proverbios|Eclesiastés|Cantares|Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Oseas|Joel|Amós|Abdías|Jonás|Miqueas|Nahúm|Habacuc|Sofonías|Hageo|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|1 Corintios|2 Corintios|Gálatas|Efesios|Filipenses|Colosenses|1 Tesalonicenses|2 Tesalonicenses|1 Timoteo|2 Timoteo|Tito|Filemón|Hebreos|Santiago|1 Pedro|2 Pedro|1 Juan|2 Juan|3 Juan|Judas|Apocalipsis".split('|');
-const JA="創世記|出エジプト記|レビ記|民数記|申命記|ヨシュア記|士師記|ルツ記|サムエル記上|サムエル記下|列王記上|列王記下|歴代誌上|歴代誌下|エズラ記|ネヘミヤ記|エステル記|ヨブ記|詩篡|筴言|コヘレトの言葉|雅歌|イザヤ書|エレミヤ書|哀歌|エゼキエル書|ダニエル書|ホセア書|ヨエル書|アモス書|オバデヤ書|ヨナ書|ミカ書|ナホム書|ハバクク書|ゼファニヤ書|ハガイ書|ゼカリヤ書|マラキ書|マタイによる福音書|マルコによる福音書|ルカによる福音書|ヨハネによる福音書|使徒言行録|ローマの信徒への手紙|コリントの信徒への手紙一|コリントの信徒への手紙二|ガラテヤの信徒への手紙|エフェソの信徒への手紙|フィリピの信徒への手紙|コロサイの信徒への手紙|テサロニケの信徒への手紙一|テサロニケの信徒への手紙二|テモテへの手紙一|テモテへの手紙二|テトスへの手紙|フィレモンへの手紙|ヘブライ人への手紙|ヤコブの手紙|ペトロの手紙一|ペトロの手紙二|ヨハネの手紙一|ヨハネの手紙二|ヨハネの手紙三|ユダの手紙|ヨハネの黙示録".split('|');
+const JA="創世記|出エジプト記|レビ記|民数記|申命記|ヨシュア記|士師記|ルツ記|サムエル記上|サムエル記下|列王記上|列王記下|歴代誌上|歴代誌下|エズラ記|ネヘミヤ記|エステル記|ヨブ記|詩篇|箴言|コヘレトの言葉|雅歌|イザヤ書|エレミヤ書|哀歌|エゼキエル書|ダニエル書|ホセア書|ヨエル書|アモス書|オバデヤ書|ヨナ書|ミカ書|ナホム書|ハバクク書|ゼファニヤ書|ハガイ書|ゼカリヤ書|マラキ書|マタイによる福音書|マルコによる福音書|ルカによる福音書|ヨハネによる福音書|使徒言行録|ローマの信徒への手紙|コリントの信徒への手紙一|コリントの信徒への手紙二|ガラテヤの信徒への手紙|エフェソの信徒への手紙|フィリピの信徒への手紙|コロサイの信徒への手紙|テサロニケの信徒への手紙一|テサロニケの信徒への手紙二|テモテへの手紙一|テモテへの手紙二|テトスへの手紙|フィレモンへの手紙|ヘブライ人への手紙|ヤコブの手紙|ペトロの手紙一|ペトロの手紙二|ヨハネの手紙一|ヨハネの手紙二|ヨハネの手紙三|ユダの手紙|ヨハネの黙示録".split('|');
 const parse=(s,t)=>s.split('|').map(x=>{const i=x.lastIndexOf(' ');return{name:x.slice(0,i),n:+x.slice(i+1),t}});
 const ALL=[...parse(OT,'OT'),...parse(NT,'NT')];ALL.forEach((b,i)=>{b.zh=ZH[i];b.es=ES[i];b.ja=JA[i]});
 const BK=Object.fromEntries(ALL.map(b=>[b.name,b]));
@@ -171,12 +183,12 @@ build:'Build my plan',update:'Update plan',cancel:'Cancel',pv:(n,p,d)=>`${n} cha
 progQ:'Chapters you’ve already read',keepP:'Keep them as read',freshP:'Start over (your notes are kept)',
 readOf:(d,t)=>`${d} of ${t} chapters read`,finishing:d=>`finishing ${d}`,changePlan:'Change plan',allRead:'All chapters are read.',showMore:'Show more days',
 breakH:'Take a break',breakSub:'Push your schedule back so reading resumes after a few days off.',breakDays:'Days off',breakBtn:'Start break',
-backupH:'Back up or restore your data',backupSub:'Your plan and notes live in this browser only. Copy the text below somewhere safe, or paste a backup here to restore it.',
+backupH:'Back up or restore your data',backupSub:'Your plan and notes are saved in this browser, and in your account if you’re signed in. Copy the text below somewhere safe, or paste a backup here to restore it.',
 copyB:'Copy backup text',restoreB:'Replace my data with this text',copied:'Copied.',restored:'Restored.',invalid:'That text isn’t a valid backup.',
 tapBook:'Choose a book, or tap its spine on the shelf, to see what you’ve read.',cap:(n,d,c)=>`${n}: ${d} of ${c} chapters read.`,streakS:'day streak',ofCh:(d,t)=>`${d} of ${t} chapters`,aria:(n,d,c)=>`${n}: ${d} of ${c} chapters read`,
 notesSub:'Everything you’ve written, newest first.',searchPh:'Search your notes',noMatch:'No notes match that search.',noNotes:'No notes yet. Open a chapter on the Today tab and tap Add note.',writeAny:'Write about any chapter',openNote:'Open note',
 ph:'Write your thoughts on this chapter…',done:'Done',chip1:'What stood out: ',chip2:'Questions I have: ',chip3:'How I’ll apply it: ',chipl1:'What stood out',chipl2:'Questions',chipl3:'Apply it',
-testL:'Testament',g0t:'What this app is',g0p:'This is a planner and journal for your Bible reading. It schedules chapters and keeps your notes. It contains no Bible text, so read from any Bible you like.',g1t:'Build a plan',g1p:'Open Plan and choose your pace, what to read, and your rest days. You can finish by a date or read a set number of chapters a day, and change it any time.',g2t:'Read and take notes',g2p:'Today shows your chapters. Tick each one when you finish and tap Add note to write your thoughts. If you fall behind, one button reschedules the rest.',g3t:'Track your progress',g3p:'Progress shows a shelf of all 66 books. Pick a book to see which chapters you’ve read, and tap a chapter to mark it. You can also log chapters outside your plan.',g4t:'Keep it safe',g4p:'Your data is saved in this browser only, so copy a backup from the Plan tab now and then. Theme and language are in Settings, where you can reopen this guide.',gNext:'Next',gBack:'Back',gDone:'Get started',gSkip:'Skip',showGuide:'Show the guide again',tapCh:'Tap a chapter to mark it read or unread.',readOk:'Read ✓ Tap to undo',dayDone:'Today’s reading is done. Well done!',themeL:'Theme',system:'Match my device',light:'Light',dark:'Dark',langL:'Language'},
+testL:'Testament',g0t:'What this app is',g0p:'This is a planner and journal for your Bible reading. It schedules chapters and keeps your notes. It contains no Bible text, so read from any Bible you like.',g1t:'Build a plan',g1p:'Open Plan and choose your pace, what to read, and your rest days. You can finish by a date or read a set number of chapters a day, and change it any time.',g2t:'Read and take notes',g2p:'Today shows your chapters. Tick each one when you finish and tap Add note to write your thoughts. If you fall behind, one button reschedules the rest.',g3t:'Track your progress',g3p:'Progress shows a shelf of all 66 books. Pick a book to see which chapters you’ve read, and tap a chapter to mark it. You can also log chapters outside your plan.',g4t:'Keep it safe',g4p:'Your data is saved in this browser and syncs to your account when you sign in. Copy a backup from the Plan tab now and then. Theme, language, and account are in Settings, where you can reopen this guide.',gNext:'Next',gBack:'Back',gDone:'Get started',gSkip:'Skip',showGuide:'Show the guide again',tapCh:'Tap a chapter to mark it read or unread.',readOk:'Read ✓ Tap to undo',dayDone:'Today’s reading is done. Well done!',themeL:'Theme',system:'Match my device',light:'Light',dark:'Dark',langL:'Language',acctH:'Account',acctNoCfg:'Cloud account is not configured. Local mode is active.',acctIn:e=>`Signed in as ${e}`,acctSaves:'Your changes save to this account and this browser.',acctIntro:'Create an account or sign in. Existing browser data imports on the first sign in to an empty account.',emailL:'Email',passL:'Password',signInB:'Sign in',signUpB:'Sign up',resetB:'Reset password',signOutB:'Sign out',mOut:'Signed out. Local mode is active.',mEmail:'Enter your email address.',mPass:'Enter your password.',mReset:'Password reset email sent.',mCreated:'Account created and browser data imported.',mConfirm:'Check your email to confirm your account, then sign in.',mSyncFail:'Cloud sync failed. Your browser copy is still available.',mWait:'Cloud sync is waiting for a connection.',mGeneric:'Could not complete that account action.',eBad:'Email or password is incorrect.',eUnconf:'Please confirm your email first. Check your inbox.',eExists:'That email already has an account. Try signing in.',eWeak:'Choose a stronger password with at least 8 characters.',eRate:'Too many attempts. Please wait a moment and try again.',eEmail:'That email address doesn’t look right.',eNet:'Couldn’t reach the server. Check your connection.',pnH:'Save your plan to an account',pnP:'Sign up or sign in to keep your plan and notes safe and synced across your devices. You can also do this later in Settings.',pnLater:'Not now'},
 zh:{
 title:'逐章读经：读经计划',tab_today:'今天',tab_plan:'计划',tab_progress:'进度',tab_notes:'笔记',tab_settings:'设置',
 cnt:n=>n+' 章',dcnt:n=>n+' 天',sep:'，',
@@ -196,12 +208,12 @@ build:'生成我的计划',update:'更新计划',cancel:'取消',pv:(n,p,d)=>`�
 progQ:'已经读过的章节',keepP:'保留为已读',freshP:'重新开始（笔记会保留）',
 readOf:(d,t)=>`已读 ${d} / ${t} 章`,finishing:d=>`预计 ${d} 读完`,changePlan:'调整计划',allRead:'所有章节都已读完。',showMore:'显示更多日期',
 breakH:'休息几天',breakSub:'把计划往后推，休息几天后再继续阅读。',breakDays:'休息天数',breakBtn:'开始休息',
-backupH:'备份或恢复数据',backupSub:'你的计划和笔记只保存在这个浏览器里。请把下面的文字复制到安全的地方，或在这里粘贴备份来恢复。',
+backupH:'备份或恢复数据',backupSub:'你的计划和笔记保存在这个浏览器里，登录后也会保存到你的账户。请把下面的文字复制到安全的地方，或在这里粘贴备份来恢复。',
 copyB:'复制备份文字',restoreB:'用这段文字替换我的数据',copied:'已复制。',restored:'已恢复。',invalid:'这段文字不是有效的备份。',
 tapBook:'选择一卷书，或点按书架上的书脊，查看你读了多少。',cap:(n,d,c)=>`${n}：已读 ${d} / ${c} 章。`,streakS:'连续天数',ofCh:(d,t)=>`${d} / ${t} 章`,aria:(n,d,c)=>`${n}：已读 ${d} / ${c} 章`,
 notesSub:'你写下的所有内容，最新的在前。',searchPh:'搜索笔记',noMatch:'没有符合搜索的笔记。',noNotes:'还没有笔记。在“今天”里打开一章，点按“添加笔记”。',writeAny:'为任意一章写笔记',openNote:'打开笔记',
 ph:'写下你对这一章的想法……',done:'完成',chip1:'印象最深的是：',chip2:'我的疑问：',chip3:'我打算怎样实践：',chipl1:'印象最深',chipl2:'疑问',chipl3:'实践',
-testL:'新旧约',g0t:'这个应用是什么',g0p:'这是一个读经计划和笔记工具，帮你安排章节并保存笔记。它不包含圣经经文，请用你喜欢的任何圣经阅读。',g1t:'制定计划',g1p:'打开“计划”，选择阅读节奏、读什么以及休息日。你可以设定完成日期，或每天读固定章数，并可随时调整。',g2t:'阅读并写笔记',g2p:'“今天”会显示你要读的章节。读完后打勾，点按“添加笔记”写下想法。如果落后了，一个按钮就能重新安排剩余章节。',g3t:'查看进度',g3p:'“进度”里有 66 卷书的书架。选一卷书可以看到读过哪些章，点按章节即可标记。你也可以记录计划之外读过的章节。',g4t:'保管好数据',g4p:'数据只保存在这个浏览器里，请不时在“计划”里复制备份。主题和语言在“设置”中，那里也可以重新打开这份指南。',gNext:'下一步',gBack:'上一步',gDone:'开始使用',gSkip:'跳过',showGuide:'重新查看指南',tapCh:'点按章节，可标为已读或未读。',readOk:'已读 ✓ 点按撤销',dayDone:'今天的阅读完成了，真棒！',themeL:'主题',system:'跟随设备',light:'浅色',dark:'深色',langL:'语言'},es:{
+testL:'新旧约',g0t:'这个应用是什么',g0p:'这是一个读经计划和笔记工具，帮你安排章节并保存笔记。它不包含圣经经文，请用你喜欢的任何圣经阅读。',g1t:'制定计划',g1p:'打开“计划”，选择阅读节奏、读什么以及休息日。你可以设定完成日期，或每天读固定章数，并可随时调整。',g2t:'阅读并写笔记',g2p:'“今天”会显示你要读的章节。读完后打勾，点按“添加笔记”写下想法。如果落后了，一个按钮就能重新安排剩余章节。',g3t:'查看进度',g3p:'“进度”里有 66 卷书的书架。选一卷书可以看到读过哪些章，点按章节即可标记。你也可以记录计划之外读过的章节。',g4t:'保管好数据',g4p:'数据保存在这个浏览器里，登录后还会同步到你的账户。请不时在“计划”里复制备份。主题、语言和账户都在“设置”中，那里也可以重新打开这份指南。',gNext:'下一步',gBack:'上一步',gDone:'开始使用',gSkip:'跳过',showGuide:'重新查看指南',tapCh:'点按章节，可标为已读或未读。',readOk:'已读 ✓ 点按撤销',dayDone:'今天的阅读完成了，真棒！',themeL:'主题',system:'跟随设备',light:'浅色',dark:'深色',langL:'语言',acctH:'账户',acctNoCfg:'云账户尚未配置，当前使用本地模式。',acctIn:e=>`已登录：${e}`,acctSaves:'你的更改会保存到这个账户和这个浏览器。',acctIntro:'创建账户或登录。首次登录一个空账户时，会导入这个浏览器里的现有数据。',emailL:'邮箱',passL:'密码',signInB:'登录',signUpB:'注册',resetB:'重置密码',signOutB:'退出登录',mOut:'已退出登录，当前使用本地模式。',mEmail:'请输入你的邮箱地址。',mPass:'请输入密码。',mReset:'密码重置邮件已发送。',mCreated:'账户已创建，浏览器中的数据已导入。',mConfirm:'请查收邮件确认账户，然后登录。',mSyncFail:'云同步失败，你在这个浏览器里的数据仍然可用。',mWait:'云同步正在等待网络连接。',mGeneric:'无法完成这次账户操作。',eBad:'邮箱或密码不正确。',eUnconf:'请先确认你的邮箱，查看收件箱。',eExists:'这个邮箱已经注册过了，请直接登录。',eWeak:'请设置更安全的密码，至少 8 个字符。',eRate:'尝试次数过多，请稍等片刻再试。',eEmail:'这个邮箱地址看起来不对。',eNet:'无法连接服务器，请检查网络。',pnH:'把计划保存到账户',pnP:'注册或登录后，你的计划和笔记会更安全，并在各个设备间同步。你也可以稍后在“设置”里操作。',pnLater:'暂时不用'},es:{
 title:'Capítulo a capítulo: plan de lectura bíblica',tab_today:'Hoy',tab_plan:'Plan',tab_progress:'Progreso',tab_notes:'Notas',tab_settings:'Ajustes',
 cnt:n=>n+(n===1?' capítulo':' capítulos'),dcnt:n=>n+(n===1?' día':' días'),sep:', ',
 streakL:n=>`${n} ${n===1?'día':'días'} seguidos`,behindH:n=>`Tienes ${n} ${n===1?'capítulo':'capítulos'} de retraso`,
@@ -220,7 +232,7 @@ build:'Crear mi plan',update:'Actualizar plan',cancel:'Cancelar',pv:(n,p,d)=>`${
 progQ:'Capítulos que ya has leído',keepP:'Mantenerlos como leídos',freshP:'Empezar de cero (se conservan tus notas)',
 readOf:(d,t)=>`${d} de ${t} capítulos leídos`,finishing:d=>`terminarás el ${d}`,changePlan:'Cambiar plan',allRead:'Todos los capítulos están leídos.',showMore:'Mostrar más días',
 breakH:'Tómate un descanso',breakSub:'Retrasa tu calendario para retomar la lectura después de unos días libres.',breakDays:'Días libres',breakBtn:'Empezar pausa',
-backupH:'Copia de seguridad y restauración',backupSub:'Tu plan y tus notas solo están en este navegador. Copia el texto de abajo en un lugar seguro, o pega aquí una copia para restaurarla.',
+backupH:'Copia de seguridad y restauración',backupSub:'Tu plan y tus notas se guardan en este navegador, y en tu cuenta si has iniciado sesión. Copia el texto de abajo en un lugar seguro, o pega aquí una copia para restaurarla.',
 copyB:'Copiar texto de la copia',restoreB:'Reemplazar mis datos con este texto',copied:'Copiado.',restored:'Restaurado.',invalid:'Ese texto no es una copia de seguridad válida.',
 tapBook:'Elige un libro, o toca su lomo en el estante, para ver lo que has leído.',cap:(n,d,c)=>`${n}: ${d} de ${c} capítulos leídos.`,streakS:'días seguidos',ofCh:(d,t)=>`${d} de ${t} capítulos`,aria:(n,d,c)=>`${n}: ${d} de ${c} capítulos leídos`,
 notesSub:'Todo lo que has escrito, lo más reciente primero.',searchPh:'Buscar en tus notas',noMatch:'Ninguna nota coincide con la búsqueda.',noNotes:'Aún no hay notas. Abre un capítulo en Hoy y toca Añadir nota.',writeAny:'Escribe sobre cualquier capítulo',openNote:'Abrir nota',
@@ -229,16 +241,16 @@ testL:'Testamento',g0t:'Qué es esta app',g0p:'Es un planificador y diario para 
 g1t:'Crea un plan',g1p:'Abre Plan y elige tu ritmo, qué leer y tus días de descanso. Puedes terminar en una fecha o leer cierto número de capítulos al día, y cambiarlo cuando quieras.',
 g2t:'Lee y toma notas',g2p:'Hoy muestra tus capítulos. Marca cada uno al terminarlo y toca Añadir nota para escribir tus pensamientos. Si te atrasas, un botón reprograma el resto.',
 g3t:'Sigue tu progreso',g3p:'Progreso muestra un estante con los 66 libros. Elige un libro para ver qué capítulos has leído y toca un capítulo para marcarlo. También puedes registrar capítulos fuera de tu plan.',
-g4t:'Mantén tus datos a salvo',g4p:'Tus datos se guardan solo en este navegador, así que copia una copia de seguridad desde Plan de vez en cuando. El tema y el idioma están en Ajustes, donde también puedes volver a abrir esta guía.',
+g4t:'Mantén tus datos a salvo',g4p:'Tus datos se guardan en este navegador y se sincronizan con tu cuenta cuando inicias sesión. Copia una copia de seguridad desde Plan de vez en cuando. El tema, el idioma y la cuenta están en Ajustes, donde también puedes volver a abrir esta guía.',
 gNext:'Siguiente',gBack:'Atrás',gDone:'Empezar',gSkip:'Omitir',showGuide:'Ver la guía de nuevo',tapCh:'Toca un capítulo para marcarlo como leído o no leído.',readOk:'Leído ✓ Toca para deshacer',dayDone:'La lectura de hoy está hecha. ¡Bien hecho!',
-themeL:'Tema',system:'Igual que mi dispositivo',light:'Claro',dark:'Oscuro',langL:'Idioma'},ja:{
+themeL:'Tema',system:'Igual que mi dispositivo',light:'Claro',dark:'Oscuro',langL:'Idioma',acctH:'Cuenta',acctNoCfg:'La cuenta en la nube no está configurada. Se usa el modo local.',acctIn:e=>`Sesión iniciada como ${e}`,acctSaves:'Tus cambios se guardan en esta cuenta y en este navegador.',acctIntro:'Crea una cuenta o inicia sesión. Los datos de este navegador se importan al iniciar sesión por primera vez en una cuenta vacía.',emailL:'Correo electrónico',passL:'Contraseña',signInB:'Iniciar sesión',signUpB:'Crear cuenta',resetB:'Restablecer contraseña',signOutB:'Cerrar sesión',mOut:'Sesión cerrada. Se usa el modo local.',mEmail:'Escribe tu correo electrónico.',mPass:'Escribe tu contraseña.',mReset:'Te hemos enviado un correo para restablecer la contraseña.',mCreated:'Cuenta creada y datos del navegador importados.',mConfirm:'Revisa tu correo para confirmar la cuenta y luego inicia sesión.',mSyncFail:'No se pudo sincronizar con la nube. Tu copia en este navegador sigue disponible.',mWait:'La sincronización con la nube está esperando conexión.',mGeneric:'No se pudo completar la acción de la cuenta.',eBad:'El correo o la contraseña no son correctos.',eUnconf:'Primero confirma tu correo. Revisa tu bandeja de entrada.',eExists:'Ese correo ya tiene una cuenta. Prueba a iniciar sesión.',eWeak:'Elige una contraseña más segura, de al menos 8 caracteres.',eRate:'Demasiados intentos. Espera un momento e inténtalo de nuevo.',eEmail:'Ese correo electrónico no parece válido.',eNet:'No se pudo conectar con el servidor. Revisa tu conexión.',pnH:'Guarda tu plan en una cuenta',pnP:'Crea una cuenta o inicia sesión para mantener tu plan y tus notas a salvo y sincronizados en tus dispositivos. También puedes hacerlo más tarde en Ajustes.',pnLater:'Ahora no'},ja:{
 title:'一章ずつ：聖書通読プランナー',tab_today:'今日',tab_plan:'プラン',tab_progress:'進捗',tab_notes:'ノート',tab_settings:'設定',
 cnt:n=>n+'章',dcnt:n=>n+'日',sep:'、',
-streakL:n=>`${n}日連続`,behindH:n=>`${n}章遲れています`,
+streakL:n=>`${n}日連続`,behindH:n=>`${n}章遅れています`,
 behindSub:'残りの日数に振り分けるか、下から読むことができます。',reflow:'今日から再スケジュール',
 doneH:'プラン完了',doneSub:'すべての章が既読になりました。「プラン」で変更するか、新しく始めましょう。',
 noToday:'今日の読書予定はありません',nextUp:(s,d)=>`次の読書：${d}、${s}。`,breakNow:d=>`休止中です。${d}に再開します。`,
-behindL:'遲れ',more6:n=>`ほかに${n}章がスケジュールにあります。`,markR:(r,n)=>`${r?'未読にする':'既読にする'}：${n}`,
+behindL:'遅れ',more6:n=>`ほかに${n}章がスケジュールにあります。`,markR:(r,n)=>`${r?'未読にする':'既読にする'}：${n}`,
 addN:'ノートを追加',editN:'ノートを編集',outside:'プラン外',
 extraH:'プラン外の読書',extraSub:'予定になくても、読んだ書と章を記録できます。',bookL:'書',chapterL:'章',markRead:'既読にする',
 already:l=>`${l}はすでに既読です。`,logged:l=>`${l}を既読にしました。`,badCh:(b,n)=>`${b}は1章から${n}章までです。`,
@@ -250,18 +262,18 @@ build:'プランを作成',update:'プランを更新',cancel:'キャンセル',
 progQ:'すでに読んだ章',keepP:'既読のまま残す',freshP:'最初からやり直す（ノートは残ります）',
 readOf:(d,t)=>`${t}章中${d}章を既読`,finishing:d=>`${d}に完了予定`,changePlan:'プランを変更',allRead:'すべての章を読み終えました。',showMore:'さらに表示',
 breakH:'お休みする',breakSub:'数日お休みしてから再開できるよう、スケジュールを後ろにずらします。',breakDays:'休む日数',breakBtn:'休止を開始',
-backupH:'バックアップと復元',backupSub:'プランとノートはこのブラウザにだけ保存されています。下のテキストを安全な場所にコピーするか、バックアップを貼り付けて復元してください。',
+backupH:'バックアップと復元',backupSub:'プランとノートはこのブラウザに保存され、ログインしている場合はアカウントにも保存されます。下のテキストを安全な場所にコピーするか、バックアップを貼り付けて復元してください。',
 copyB:'バックアップをコピー',restoreB:'このテキストでデータを置き換える',copied:'コピーしました。',restored:'復元しました。',invalid:'有効なバックアップではありません。',
 tapBook:'書を選ぶか、棚の背表紙をタップすると、読んだ分が見られます。',cap:(n,d,c)=>`${n}：${c}章中${d}章を既読。`,streakS:'連続日数',ofCh:(d,t)=>`${t}章中${d}章`,aria:(n,d,c)=>`${n}：${c}章中${d}章を既読`,
 notesSub:'書いたノートを新しい順に表示します。',searchPh:'ノートを検索',noMatch:'一致するノートがありません。',noNotes:'ノートはまだありません。「今日」で章を開き、「ノートを追加」をタップしてください。',writeAny:'好きな章のノートを書く',openNote:'ノートを開く',
 ph:'この章で思ったことを書きましょう…',done:'完了',chip1:'心に残ったこと：',chip2:'疑問に思ったこと：',chip3:'どう生かすか：',chipl1:'心に残った点',chipl2:'疑問',chipl3:'生かし方',
 testL:'旧約・新約',g0t:'このアプリについて',g0p:'聖書の通読を計画し、記録するためのプランナー兼ノートです。章をスケジュールし、ノートを保存します。聖書の本文は含まれていないので、お好みの聖書でお読みください。',
 g1t:'プランを作る',g1p:'「プラン」を開いて、ペース、読む範囲、休む曜日を選びます。完了日を決めても、1日の章数を決めてもよく、いつでも変更できます。',
-g2t:'読んで、書き留める',g2p:'「今日」にその日の章が表示されます。読み終えたらチェックし、「ノートを追加」で思ったことを書きましょう。遲れたときは、ボタン1つで残りを再スケジュールできます。',
+g2t:'読んで、書き留める',g2p:'「今日」にその日の章が表示されます。読み終えたらチェックし、「ノートを追加」で思ったことを書きましょう。遅れたときは、ボタン1つで残りを再スケジュールできます。',
 g3t:'進捗を確認する',g3p:'「進捗」には66巻の本棚が表示されます。書を選ぶと読んだ章がわかり、章をタップすると既読にできます。プラン外で読んだ章も記録できます。',
-g4t:'データを守る',g4p:'データはこのブラウザにだけ保存されます。ときどき「プラン」からバックアップをコピーしてください。テーマと言語は「設定」で変えられ、ここからこのガイドを再表示できます。',
+g4t:'データを守る',g4p:'データはこのブラウザに保存され、ログインするとアカウントにも同期されます。ときどき「プラン」からバックアップをコピーしてください。テーマ、言語、アカウントは「設定」にあり、ここからこのガイドを再表示できます。',
 gNext:'次へ',gBack:'戻る',gDone:'始める',gSkip:'スキップ',showGuide:'ガイドをもう一度見る',tapCh:'章をタップすると、既読・未読を切り替えられます。',readOk:'既読 ✓ タップで取り消し',dayDone:'今日の読書は完了です。お疲れさまでした！',
-themeL:'テーマ',system:'端末に合わせる',light:'ライト',dark:'ダーク',langL:'言語'}};
+themeL:'テーマ',system:'端末に合わせる',light:'ライト',dark:'ダーク',langL:'言語',acctH:'アカウント',acctNoCfg:'クラウドアカウントが設定されていません。ローカルモードで動作しています。',acctIn:e=>`${e}でログイン中`,acctSaves:'変更はこのアカウントとこのブラウザに保存されます。',acctIntro:'アカウントを作成するかログインしてください。空のアカウントに初めてログインすると、このブラウザのデータが取り込まれます。',emailL:'メールアドレス',passL:'パスワード',signInB:'ログイン',signUpB:'新規登録',resetB:'パスワードをリセット',signOutB:'ログアウト',mOut:'ログアウトしました。ローカルモードで動作しています。',mEmail:'メールアドレスを入力してください。',mPass:'パスワードを入力してください。',mReset:'パスワード再設定のメールを送信しました。',mCreated:'アカウントを作成し、ブラウザのデータを取り込みました。',mConfirm:'メールを確認してアカウントを有効にしてから、ログインしてください。',mSyncFail:'クラウド同期に失敗しました。このブラウザ内のデータは引き続き使えます。',mWait:'クラウド同期は接続を待っています。',mGeneric:'アカウント操作を完了できませんでした。',eBad:'メールアドレスまたはパスワードが正しくありません。',eUnconf:'先にメールアドレスの確認をしてください。受信トレイをご確認ください。',eExists:'このメールアドレスはすでに登録されています。ログインしてください。',eWeak:'8文字以上の、より安全なパスワードを設定してください。',eRate:'試行回数が多すぎます。しばらくしてからもう一度お試しください。',eEmail:'メールアドレスの形式が正しくないようです。',eNet:'サーバーに接続できませんでした。通信状況をご確認ください。',pnH:'プランをアカウントに保存しましょう',pnP:'新規登録またはログインすると、プランとノートが安全に保たれ、複数の端末で同期されます。あとで「設定」から行うこともできます。',pnLater:'今はしない'}};
 
 let P={lang:['zh','es','ja'].find(l=>(navigator.language||'').toLowerCase().startsWith(l))||'en',theme:'system'};
 try{Object.assign(P,JSON.parse(localStorage.getItem('chapter-planner-prefs')||'{}'))}catch(e){}
@@ -307,8 +319,8 @@ async function signInSync(user){
     draft=S.plan?{...S.plan}:defPlan();authMessage='';
   }finally{cloudBusy=false}
 }
-async function refreshAuth(){if(!sb)return;const {data}=await sb.auth.getSession();if(data.session){try{await signInSync(data.session.user)}catch(e){authMessage='Cloud sync failed. Your browser copy is still available.'}}}
-if(sb){sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){authUser=null;return}if(event==='SIGNED_IN'&&session?.user&&!authUser){setTimeout(()=>signInSync(session.user).then(()=>render()).catch(()=>{authMessage='Cloud sync failed. Your browser copy is still available.';render()}),0)}});window.addEventListener('online',()=>{if(authUser)pushCloud().catch(()=>{authMessage='Cloud sync is waiting for a connection.'})})}
+async function refreshAuth(){if(!sb)return;const {data}=await sb.auth.getSession();if(data.session){try{await signInSync(data.session.user)}catch(e){authMessage=['mSyncFail']}render()}}
+if(sb){sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){authUser=null;return}if(event==='SIGNED_IN'&&session?.user&&!authUser){setTimeout(()=>signInSync(session.user).then(()=>render()).catch(()=>{authMessage=['mSyncFail'];render()}),0)}});window.addEventListener('online',()=>{if(authUser)pushCloud().catch(()=>{authMessage=['mWait']})})}
 const defPlan=()=>({start:todayS(),mode:'per',perDay:3,end:'',scope:'all',order:'canon',restDays:[]});
 const TABS=['today','plan','progress','notes','settings'];
 const ICON={today:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',plan:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',progress:'<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V7M17 16v-3"/>',notes:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',settings:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'};
@@ -460,10 +472,12 @@ function nlist(){
   $('#nl').innerHTML=l.map(([id,n])=>`<button class="note" data-n="${esc(id)}"><b>${esc(chName(id))}</b><small>${fmt(iso(new Date(n.t)),{month:'short',day:'numeric',year:'numeric'})}</small><p>${esc(n.text)}</p></button>`).join('')||`<p class="msg">${q?T('noMatch'):T('noNotes')}</p>`;
 }
 
+const authText=()=>Array.isArray(authMessage)?esc(T(...authMessage)):'';
+const authFields=p=>`<label>${T('emailL')}<input id="${p}-email" type="email" autocomplete="email" required></label><label>${T('passL')}<input id="${p}-password" type="password" autocomplete="current-password" minlength="8"></label>`;
 function settingsView(){
   const seg=(a,c,o)=>o.map(([v,l])=>`<button class="ghost seg" data-${a}="${v}" aria-pressed="${c===v}">${l}</button>`).join('');
-  const account=!sbReady?'<p class="msg">Cloud account is not configured. Local mode is active.</p>':authUser?`<p class="msg">Signed in as ${esc(authUser.email||'')}</p><p class="msg" role="status">${esc(authMessage||'Your changes save to this account and this browser.')}</p><button class="ghost" data-a="signout">Sign out</button>`:`<p class="msg">Create an account or sign in. Existing browser data imports on the first sign in to an empty account.</p><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8"></label><p class="msg" role="status">${esc(authMessage)}</p><button class="btn" data-a="signin">Sign in</button> <button class="ghost" data-a="signup">Sign up</button><button class="ghost" data-a="reset">Reset password</button>`;
-  return `<h1>${T('tab_settings')}</h1><div class="card"><h2>Account</h2>${account}</div><div class="card"><h2>${T('themeL')}</h2><div class="segs">${seg('th',P.theme,[['system',T('system')],['light',T('light')],['dark',T('dark')]])}</div></div><div class="card"><h2>${T('langL')}</h2><div class="segs">${seg('lg',P.lang,LANGS)}</div></div><div class="card"><button class="ghost" data-a="guide">${T('showGuide')}</button></div>`;
+  const account=!sbReady?`<p class="msg">${T('acctNoCfg')}</p>`:authUser?`<p class="msg">${T('acctIn',esc(authUser.email||''))}</p><p class="msg" role="status">${authText()||T('acctSaves')}</p><button class="ghost" data-a="signout">${T('signOutB')}</button>`:`<p class="msg">${T('acctIntro')}</p>${authFields('auth')}<p class="msg" role="status">${authText()}</p><div class="segs"><button class="btn" data-a="signin">${T('signInB')}</button><button class="ghost" data-a="signup">${T('signUpB')}</button><button class="ghost" data-a="reset">${T('resetB')}</button></div>`;
+  return `<h1>${T('tab_settings')}</h1><div class="card"><h2>${T('acctH')}</h2>${account}</div><div class="card"><h2>${T('themeL')}</h2><div class="segs">${seg('th',P.theme,[['system',T('system')],['light',T('light')],['dark',T('dark')]])}</div></div><div class="card"><h2>${T('langL')}</h2><div class="segs">${seg('lg',P.lang,LANGS)}</div></div><div class="card"><button class="ghost" data-a="guide">${T('showGuide')}</button></div>`;
 }
 
 function applyPrefs(){
@@ -494,7 +508,7 @@ function guide(){
 }
 function openGuide(){gi=0;guide();$('#gd').hidden=false;$('#gdn').focus()}
 function openWelcome(){$('#wll').innerHTML=LANGS.map(([k,n])=>`<button class="${k===P.lang?'btn':'ghost'}" data-w="${k}">${n}</button>`).join('');$('#wl').hidden=false;$('#wll button').focus()}
-function closeGuide(){$('#gd').hidden=true;if(!P.seen){P.seen=true;savePrefs()}}
+function closeGuide(){$('#gd').hidden=true;if(!P.seen){P.seen=true;savePrefs();if(!P.asked)openSign()}}
 function say(sel,m){const e=$(sel);if(e)e.textContent=m}
 
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;editing=false;render()}});
@@ -505,7 +519,7 @@ $('#view').addEventListener('click',e=>{
   if(d.th){P.theme=d.th;savePrefs();applyPrefs();render()}
   else if(d.lg){P.lang=d.lg;savePrefs();applyPrefs();render()}
   else if(d.a==='guide')openGuide();
-  else if(['signin','signup','reset','signout'].includes(d.a))handleAuth(d.a);
+  else if(['signin','signup','reset','signout'].includes(d.a))handleAuth(d.a,'s');
   else if(d.t){const k=S.items.findIndex(x=>x.id===d.t),i=S.items[k];if(i.extra)S.items.splice(k,1);else i.done=i.done?null:todayS();save();render()}
   else if(d.n)openEd(d.n);
   else if(d.b){selBook=selBook===d.b?null:d.b;render();const e2=$('#bdt');if(e2)e2.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -527,20 +541,52 @@ $('#ed').addEventListener('click',e=>{
   if(e.target.id==='rd'){flip(cur);rdLabel()}
   const c=e.target.closest('[data-c]');if(c){const t=$('#ta');t.value+=(t.value&&!t.value.endsWith('\n')?'\n\n':'')+c.dataset.c;t.focus();t.dispatchEvent(new Event('input'))}
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#gd').hidden)closeGuide();else if(!$('#ed').hidden)closeEd()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sp').hidden)closeSign();else if(!$('#gd').hidden)closeGuide();else if(!$('#ed').hidden)closeEd()});
 $('#gd').addEventListener('click',e=>{const id=e.target.id;if(id==='gdn'){if(gi<4){gi++;guide()}else closeGuide()}else if(id==='gdb'){gi--;guide()}else if(id==='gds')closeGuide()});
 $('#wl').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;P.lang=b.dataset.w;savePrefs();applyPrefs();render();$('#wl').hidden=true;openGuide()});
 applyPrefs();render();if(!P.seen&&!S.plan)openWelcome();
-async function handleAuth(action){
-  if(!sb){authMessage='Add your Supabase project URL and anon key in the setup block.';render();return}
+function authErr(e){const c=(e&&e.code)||'',m=((e&&e.message)||'').toLowerCase();
+  if(c==='invalid_credentials'||m.includes('invalid login'))return['eBad'];
+  if(c==='email_not_confirmed')return['eUnconf'];
+  if(c==='user_already_exists'||m.includes('already registered'))return['eExists'];
+  if(c==='weak_password')return['eWeak'];
+  if(c.includes('rate_limit')||(e&&e.status===429))return['eRate'];
+  if(c==='email_address_invalid'||c==='validation_failed')return['eEmail'];
+  if(m.includes('fetch')||m.includes('network'))return['eNet'];
+  return['mGeneric'];
+}
+function authShow(){render();say('#spm',authText())}
+function openSign(){
+  if(!sb||authUser)return;P.asked=true;savePrefs();authMessage='';
+  $('#spi').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>';
+  $('#spt').textContent=T('pnH');$('#spp').textContent=T('pnP');$('#spf').innerHTML=authFields('sp');
+  const b=document.querySelectorAll('#sp [data-sa]');b[0].textContent=T('signUpB');b[1].textContent=T('signInB');b[2].textContent=T('pnLater');
+  $('#spm').textContent='';$('#sp').hidden=false;
+}
+function closeSign(){$('#sp').hidden=true}
+$('#sp').addEventListener('click',e=>{if(e.target.id==='sp'){closeSign();return}const b=e.target.closest('[data-sa]');if(!b)return;if(b.dataset.sa==='later')closeSign();else handleAuth(b.dataset.sa,'p')});
+async function handleAuth(action,from){
+  const p=from==='p'?'sp':'auth';
+  if(!sb){authMessage=['acctNoCfg'];authShow();return}
   try{
-    if(action==='signout'){await sb.auth.signOut();authUser=null;authMessage='Signed out. Local mode is active.';render();return}
-    const email=$('#auth-email')?.value.trim(),password=$('#auth-password')?.value;
-    if(!email){authMessage='Enter your email address.';render();return}
-    if(action==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email);if(error)throw error;authMessage='Password reset email sent.';render();return}
-    if(action==='signup'){const {data,error}=await sb.auth.signUp({email,password});if(error)throw error;if(data.session&&data.user)await signInSync(data.user);authMessage=data.session?'Account created and browser data imported.':'Check your email to confirm your account, then sign in.';render();return}
-    const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await signInSync(data.user);render();
-  }catch(e){authMessage=e.message||'Could not complete that account action.';render()}
+    if(action==='signout'){await sb.auth.signOut();authUser=null;authMessage=['mOut'];authShow();return}
+    const em=$('#'+p+'-email'),pw=$('#'+p+'-password'),email=em?em.value.trim():'',password=pw?pw.value:'';
+    if(!email){authMessage=['mEmail'];authShow();return}
+    if(action==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email);if(error)throw error;authMessage=['mReset'];authShow();return}
+    if(!password){authMessage=['mPass'];authShow();return}
+    if(action==='signup'){
+      if(password.length<8){authMessage=['eWeak'];authShow();return}
+      const {data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+      if(data.session&&data.user)await signInSync(data.user);
+      authMessage=[data.session?'mCreated':'mConfirm'];
+      if(data.session&&from==='p')closeSign();
+      authShow();return;
+    }
+    const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+    await signInSync(data.user);
+    if(from==='p'){closeSign();if(S.plan&&!editing&&tab==='plan')tab='today'}
+    authShow();
+  }catch(e){authMessage=authErr(e);authShow()}
 }
 refreshAuth();
 </script>
